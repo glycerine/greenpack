@@ -25,11 +25,15 @@ type NilBitsStack struct {
 	// without re-using any part of a message (or making a copy of strings explicitly with copy()
 	// if you must) then we can avoid all allocations for strings.
 	UnsafeZeroCopy bool
+
+	// ZeroCopyBytes: see RuntimeConfig.ZeroCopyBytes.
+	ZeroCopyBytes bool
 }
 
 func (r *NilBitsStack) Init(cfg *RuntimeConfig) {
 	if cfg != nil {
 		r.UnsafeZeroCopy = cfg.UnsafeZeroCopy
+		r.ZeroCopyBytes = cfg.ZeroCopyBytes
 	}
 }
 

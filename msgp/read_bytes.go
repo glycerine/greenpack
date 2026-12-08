@@ -761,7 +761,7 @@ func (nbs *NilBitsStack) ReadBytesBytes(b []byte, scratch []byte) (v []byte, o [
 		return nil, b[1:], nil
 	}
 
-	return readBytesBytes(b, scratch, false)
+	return readBytesBytes(b, scratch, nbs != nil && nbs.ZeroCopyBytes)
 }
 
 func readBytesBytes(b []byte, scratch []byte, zc bool) (v []byte, o []byte, err error) {
