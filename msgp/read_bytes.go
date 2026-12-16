@@ -900,6 +900,13 @@ func (nbs *NilBitsStack) ReadExactBytes(b []byte, into []byte) (o []byte, err er
 		err = ArrayError{Wanted: uint32(len(into)), Got: read}
 		return
 	}
+	// The header promised `read` bytes; the input must hold them all.
+	// Without this check a truncated input was silently accepted, with
+	// the missing tail of `into` left as it was.
+	if uint64(l-skip) < uint64(read) {
+		err = ErrShortBytes
+		return
+	}
 
 	o = b[skip+copy(into, b[skip:]):]
 	return
