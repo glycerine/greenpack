@@ -87,6 +87,7 @@ import (
 
 	"github.com/glycerine/greenpack/cfg"
 	"github.com/glycerine/greenpack/gen"
+	"github.com/glycerine/greenpack/jsgen"
 	"github.com/glycerine/greenpack/parse"
 	"github.com/glycerine/greenpack/printer"
 )
@@ -132,6 +133,14 @@ func main() {
 		}
 	}
 	gen.SetFilename(c.GoFile)
+
+	if c.JS {
+		if err := runJS(c); err != nil {
+			fmt.Println(err.Error())
+			os.Exit(1)
+		}
+		return
+	}
 
 	var mode gen.Method
 	if c.Encode {
@@ -191,6 +200,27 @@ func Run(mode gen.Method, c *cfg.GreenConfig) error {
 	}
 
 	return printer.PrintFile(newFilename(c.Out, c.GoFile, fs.Package), fs, mode, c, c.GoFile)
+}
+
+// runJS writes JavaScript for greenpack-js (-js).
+func runJS(c *cfg.GreenConfig) error {
+	code, err := jsgen.Generate(c, c.JSImport)
+	if err != nil {
+		return err
+	}
+	out := c.Out
+	if out == "" {
+		if st, err := os.Stat(c.GoFile); err == nil && st.IsDir() {
+			out = filepath.Join(c.GoFile, filepath.Base(filepath.Clean(c.GoFile))+"_gen.js")
+		} else {
+			out = strings.TrimSuffix(c.GoFile, ".go") + "_gen.js"
+		}
+	}
+	if err := os.WriteFile(out, code, 0644); err != nil {
+		return err
+	}
+	fmt.Printf(">>> Wrote \"%s\"\n", out)
+	return nil
 }
 
 // picks a new file name based on input flags and input filename(s).

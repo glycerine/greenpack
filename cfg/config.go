@@ -36,6 +36,12 @@ type GreenConfig struct {
 	// Strict also generates UnmarshalMsgStrict, the strict decoding
 	// profile (msgp/strict.go).
 	Strict bool
+
+	// JS generates JavaScript for greenpack-js instead of Go
+	// (github.com/glycerine/greenpack-js), importing its runtime from
+	// JSImport.
+	JS       bool
+	JSImport string
 }
 
 // call DefineFlags before myflags.Parse()
@@ -59,6 +65,8 @@ func (c *GreenConfig) DefineFlags(fs *flag.FlagSet) {
 	fs.BoolVar(&c.ShowVersion, "version", false, "print version info and exit")
 	fs.BoolVar(&c.NoEmbeddedStructNames, "no-structnames-onwire", false, "don't embed the name of the struct in the serialized greenpack. Skipping the embedded struct names saves time and space and matches what protocol buffers/thrift/capnproto/msgpack do. You must know the type on the wire you expect; or embed a type tag in one universal wrapper struct. Embedded struct names are a feature of GreenPack to help with dynamic language bindings and unmarshalling interface types. Given an interface, without the concrete type, we don't know what to unmarshal.")
 	fs.BoolVar(&c.Strict, "strict", false, "also generate UnmarshalMsgStrict methods for structs: the strict decoding profile, which accepts exactly the bytes MarshalMsg writes (see msgp/strict.go). Supports uint8..uint64, byte, bool, string, []byte, [N]byte, time.Time, time.Duration, structs, named types of these, and slices of them.")
+	fs.BoolVar(&c.JS, "js", false, "generate JavaScript for greenpack-js (github.com/glycerine/greenpack-js) instead of Go: the struct tables its runtime encodes and decodes from, lenient or strict. Writes {input_file}_gen.js unless -o is given. The output is byte for byte what greenpack-js's generator and greenpack-rs -js emit. Supports the same types as -strict.")
+	fs.StringVar(&c.JSImport, "js-import", "greenpack-js", "with -js: the module specifier the generated JavaScript imports the greenpack-js runtime from")
 	fs.BoolVar(&c.NoDedup, "no-dedup", true, "don't de-duplicate pointers within a struct. (2025-Jan-12 update: this is now true by default b/c of some issues with dedup we saw. The env var GREENPACK_DEDUP can be used to override this)")
 }
 
@@ -67,6 +75,16 @@ func (c *GreenConfig) ValidateConfig() error {
 
 	if c.Msgpack2 {
 		c.SkipZidClue = true
+	}
+	if c.JS {
+		switch {
+		case c.AllTuple:
+			return fmt.Errorf("-js cannot be used with -alltuple: greenpack-js needs field keys")
+		case c.SkipZidClue:
+			return fmt.Errorf("-js cannot be used with -omit-clue/-msgpack2: greenpack-js needs zid keys")
+		case c.Unexported:
+			return fmt.Errorf("-js cannot be used with -unexported: greenpack-js reads exported types only")
+		}
 	}
 	if c.Strict {
 		switch {

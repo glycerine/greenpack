@@ -365,6 +365,21 @@ Usage of greenpack:
   -o string
     	output file (default is {input_file}_gen.go
 
+  -js
+    	generate JavaScript for greenpack-js
+        (github.com/glycerine/greenpack-js) instead of Go:
+        the struct tables its runtime encodes and decodes
+        from, in lenient or strict mode, in browsers and
+        node.js. Writes {input_file}_gen.js unless -o is
+        given. The output is byte for byte what
+        greenpack-js's own generator and greenpack-rs -js
+        emit. Supports the same field types as -strict.
+
+  -js-import string
+    	with -js: the module specifier the generated
+        JavaScript imports the runtime from
+        (default "greenpack-js")
+
   -msgpack2   (alias for -omit-clue)
   -omit-clue
     	don't append zid and clue to field name

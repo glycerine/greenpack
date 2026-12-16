@@ -110,3 +110,48 @@ func FileNoLoad(c *cfg.GreenConfig) (*FileSet, error) {
 
 	return fs, nil
 }
+
+// FilesNoLoad is FileNoLoad over an explicit list of files of one
+// package. greenpack -js uses it to read the same files as greenpack-rs
+// and greenpack-js: a directory's .go files, without _test.go and _gen.go.
+func FilesNoLoad(c *cfg.GreenConfig, paths []string) (*FileSet, error) {
+	fs := &FileSet{
+		Specs:              make(map[string]*ast.TypeSpec),
+		Identities:         make(map[string]gen.Elem),
+		Cfg:                c,
+		InterfaceTypeNames: make(map[string]bool),
+		GenericTypeParams:  make(map[string]*gen.Genric),
+		Instan:             make(map[string][]*gen.Instan),
+	}
+	fs.InterfaceTypeNames["any"] = true
+	fset := token.NewFileSet()
+	for _, p := range paths {
+		f, err := parser.ParseFile(fset, p, nil, parser.ParseComments)
+		if err != nil {
+			return nil, err
+		}
+		if fs.Package == "" {
+			fs.Package = f.Name.Name
+		} else if fs.Package != f.Name.Name {
+			return nil, fmt.Errorf("files of different packages: %s and %s", fs.Package, f.Name.Name)
+		}
+		pushstate(f.Name.Name)
+		fs.Directives = append(fs.Directives, yieldComments(f.Comments)...)
+		fs.getInterfaceNames(f)
+		fs.getZebraSchemaId(f)
+		if !c.Unexported {
+			ast.FileExports(f)
+		}
+		fs.getTypeSpecs(f)
+		popstate()
+	}
+	if len(fs.Specs) == 0 {
+		return nil, fmt.Errorf("no definitions in %v", paths)
+	}
+	if err := fs.process(); err != nil {
+		return nil, err
+	}
+	fs.applyDirectives()
+	fs.propInline()
+	return fs, nil
+}
