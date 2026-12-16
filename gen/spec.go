@@ -54,9 +54,11 @@ func (m Method) String() string {
 		return "getFromSQL"
 	case Gstring:
 		return "gstring"
+	case Strict:
+		return "strict"
 	default:
 		// return e.g. "decode+encode+test"
-		modes := [...]Method{Decode, Encode, Marshal, Unmarshal, Size, Test, StoreToSQL, Gstring}
+		modes := [...]Method{Decode, Encode, Marshal, Unmarshal, Size, Test, StoreToSQL, Gstring, Strict}
 		any := false
 		nm := ""
 		for _, mm := range modes {
@@ -96,6 +98,8 @@ func strtoMeth(s string) Method {
 		return GetFromSQL
 	case "gstring":
 		return Gstring
+	case "strict":
+		return Strict
 	default:
 		return 0
 	}
@@ -112,6 +116,7 @@ const (
 	StoreToSQL                     // from struct to SQL database.
 	GetFromSQL                     // from SQL database to struct
 	Gstring                        // avoid colliding with pre-existing String()
+	Strict                         // strict decoding profile: UnmarshalMsgStrict
 	invalidmeth                    // this isn't a method
 
 	encodetest  = Encode | Decode | Test | FieldsEmpty     // tests for Encodable and Decodable
@@ -156,6 +161,9 @@ func NewPrinter(m Method, out io.Writer, tests io.Writer, cfg *cfg.GreenConfig) 
 	}
 	if m.isset(Gstring) {
 		gens = append(gens, gstring(out, cfg))
+	}
+	if m.isset(Strict) {
+		gens = append(gens, strict(out, cfg))
 	}
 	if m.isset(marshaltest) {
 		gens = append(gens, mtest(tests, cfg))

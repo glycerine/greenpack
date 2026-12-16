@@ -150,6 +150,9 @@ func main() {
 	if c.Gstring {
 		mode |= gen.Gstring
 	}
+	if c.Strict {
+		mode |= gen.Strict
+	}
 
 	if mode&^gen.Test == 0 {
 		fmt.Println("No methods to generate; -io=false && -marshal=false")

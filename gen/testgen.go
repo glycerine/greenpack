@@ -1,6 +1,7 @@
 package gen
 
 import (
+	"fmt"
 	"github.com/glycerine/greenpack/cfg"
 	"io"
 	"text/template"
@@ -38,11 +39,41 @@ func (m *mtestGen) Execute(p Elem) error {
 		switch p.(type) {
 		case *Struct, *Array, *Slice, *Map:
 			p.SetHasMethodPrefix(m)
-			return marshalTestTempl.Execute(m.w, p)
+			if err := marshalTestTempl.Execute(m.w, p); err != nil {
+				return err
+			}
+			if _, ok := p.(*Struct); ok && m.cfg.Strict && p.GenericBracket() == "" {
+				_, err := fmt.Fprintf(m.w, strictTest, p.TypeName(), p.TypeName(), m.cfg.MethodPrefix, p.TypeName(), m.cfg.MethodPrefix, m.cfg.MethodPrefix, m.cfg.MethodPrefix)
+				return err
+			}
 		}
 	}
 	return nil
 }
+
+// strictTest (-strict): the zero value's encoding decodes strictly, and
+// every truncation of it, and it with a byte appended, do not.
+const strictTest = `
+func TestStrict%s(t *testing.T) {
+	v := %s{}
+	bts, err := v.%sMarshalMsg(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var w %s
+	if err := w.%sUnmarshalMsgStrict(bts); err != nil {
+		t.Fatal(err)
+	}
+	for i := range bts {
+		if w.%sUnmarshalMsgStrict(bts[:i]) == nil {
+			t.Fatalf("strict accepted the first %%d of %%d bytes", i, len(bts))
+		}
+	}
+	if w.%sUnmarshalMsgStrict(append(bts, 0)) == nil {
+		t.Fatal("strict accepted a trailing byte")
+	}
+}
+`
 
 func (m *mtestGen) Method() Method { return marshaltest }
 

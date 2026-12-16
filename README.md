@@ -371,6 +371,15 @@ Usage of greenpack:
         (makes things just like msgpack2 traditional
         encoding, without version + type clue)
         
+  -strict
+    	also generate UnmarshalMsgStrict for each struct:
+        the strict decoding profile, which accepts only
+        what MarshalMsg writes (exactly one encoding per
+        value), apart from fields an older writer left
+        out or a newer one added. See msgp/strict.go for
+        the rules and the supported field types.
+        Compatible with github.com/glycerine/greenpack-rs.
+        
   -tests
     	create tests and benchmarks (default true)
         
