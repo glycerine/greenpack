@@ -85,7 +85,8 @@ and greenpack for serialization. Its pretty nice.
 https://github.com/glycerine/rpc25519 performs
 better than the other systems measured. It has better
 latency and throughput -- even when encrypted --
-than gRPC and rpcx.
+than gRPC and rpcx. Update(2026): now prefer the https://github.com/glycerine/rpc_hybrid
+fork for post-quantum security.
 
 ### October 2024: Go-module compatibility. 
 
