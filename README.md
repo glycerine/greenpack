@@ -17,6 +17,31 @@ And of course, all the other 50 languages at https://msgpack.org/ also
 have support, because greenpack is just a convention on top
 of msgpack version 2 (separate string and binary formats).
 
+### Canonical maps
+  
+2026 December 16: Generate with -strict to get deterministic map output. Ordinary Go
+generation keeps the existing direct range loop and key support.
+	
+With -strict, the MarshalMsg and EncodeMsg writers sort string keys
+lexicographically by UTF-8 bytes and integer keys numerically. This
+produces a canonical representation independent of Go's randomized map
+iteration order.
+		
+Sorting costs O(n log n) time and O(n) additional space. Ordinary
+generation incurs neither cost.
+		  
+Supported map keys include string, byte, int, uint, and fixed-width
+signed and unsigned integers. Use explicit integer widths for portable
+schemas.
+			  
+Strict readers require strictly increasing keys and canonical
+encodings. Lenient readers accept any order, and the last occurrence
+of a duplicate key wins.
+				  
+Empty map fields are omitted. Zero values inside maps are preserved.
+					
+Use -no-structnames-onwire when the streaming writer must produce the same bytes as MarshalMsg.
+
 ### Partial generics support
 
 2025 February 26: In v0.530.0 I've added more support
