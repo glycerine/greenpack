@@ -19,14 +19,14 @@ import (
 // whose strict reader this is a port of; both reject:
 //
 //  1. trailing bytes after the top-level object;
-//  2. a map key that is not a str of the form Name_zidNN_clue (Name__clue
+//  2. a struct key that is not a str of the form Name_zidNN_clue (Name__clue
 //     in structs without zids), the zid formatted as %02d, the name
 //     [A-Za-z0-9_], the clue three of [a-z0-9];
 //  3. zids that are not strictly increasing;
 //  4. a known zid whose key differs from the schema's;
 //  5. nil anywhere;
 //  6. a [N]byte field whose bin length is not N;
-//  7. an integer that does not fit its field, or that is not unsigned;
+//  7. an integer that does not fit its field, or a signed integer outside a map key;
 //  8. a str that is not valid UTF-8;
 //  9. ext, float and signed values, apart from the exact time.Time (ext 5,
 //     12 bytes, nanoseconds below 1e9) and time.Duration (ext 7, an int64)
@@ -34,7 +34,7 @@ import (
 //  10. more than 64 levels of nesting, a length larger than the rest of
 //     the input, or slices needing more than 64 bytes of memory per input
 //     byte plus 1 MiB (so memory use stays proportional to the input);
-//  11. a non-shortest integer or length;
+//  11. a non-shortest integer or length, or unordered or duplicate map keys;
 //  12. a field present with a value the writer omits (it is empty);
 //
 // and, for a struct whose zid 0 is `Critical []uint16`, a listed zid the
@@ -42,7 +42,7 @@ import (
 //
 // Only these field types are supported: uint8..uint64, byte, bool,
 // string, []byte, [N]byte, time.Time, time.Duration, structs generated
-// with -strict, named types of these, and slices of any of them.
+// with -strict, named types of these, slices, and maps with string or integer keys.
 
 // StrictMaxDepth is the nesting limit (rule 10).
 const StrictMaxDepth = 64
@@ -615,7 +615,8 @@ func CheckCritical[S ~[]E, E ~uint16](s *Strict, b []byte, critical S, numZids i
 
 // Skip skips one value of an unknown field, applying the strict rules to
 // everything in it.
-func (s *Strict) Skip(b []byte) ([]byte, error) {
+func (s *Strict) Skip(b []byte) ([]byte, error) { return s.skipValue(b, false) }
+func (s *Strict) skipValue(b []byte, ordinary bool) ([]byte, error) {
 	if s.depth >= StrictMaxDepth {
 		return b, s.err(StrictDepth, b)
 	}
@@ -647,37 +648,7 @@ func (s *Strict) Skip(b []byte) ([]byte, error) {
 		}
 		s.depth--
 	case lead >= 0x80 && lead <= 0x8f || lead == mmap16 || lead == mmap32:
-		// An unknown struct: keys well formed and in zid order.
-		var n uint32
-		n, b, err = s.MapHeader(b)
-		if err != nil {
-			return b, err
-		}
-		s.depth++
-		var order ZidOrder
-		for i := uint32(0); i < n && err == nil; i++ {
-			k := b
-			if len(k) == 0 {
-				return b, s.err(StrictShort, k)
-			}
-			if !(k[0] >= 0xa0 && k[0] <= 0xbf || k[0] >= mstr8 && k[0] <= mstr32) {
-				return b, s.err(StrictBadKey, k)
-			}
-			var key []byte
-			key, b, err = s.strBytes(k)
-			if err != nil {
-				return b, err
-			}
-			hasZid, z, ok := ParseKey(key)
-			if !ok || !hasZid {
-				return b, s.err(StrictBadKey, k)
-			}
-			if !order.next(z) {
-				return b, s.err(StrictNonCanonical, k)
-			}
-			b, err = s.Skip(b)
-		}
-		s.depth--
+		return s.skipMap(b, ordinary)
 	case lead == mext8:
 		if len(b) >= 3 && b[1] == 12 && b[2] == TimeExtension {
 			_, b, err = s.Time(b)

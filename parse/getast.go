@@ -882,36 +882,23 @@ func (fs *FileSet) parseExpr(name string, e ast.Expr, isIface bool, ric *gen.Gen
 	switch e := e.(type) {
 
 	case *ast.MapType:
-		if k, ok := e.Key.(*ast.Ident); ok && k.Name == "string" {
-			in, err := fs.parseExpr(k.Name, e.Value, false, ric)
-			//panicOn(err)
-			if err != nil {
-				return nil, err
-			}
-			if in != nil {
-				return &gen.Map{Value: in, KeyTyp: "String", KeyDeclTyp: "string"}, nil
-			}
-		}
-
-		// support int64/int32/int keys
 		if k, ok := e.Key.(*ast.Ident); ok {
-			in, err := fs.parseExpr(k.Name, e.Value, isIface, ric)
-			if err != nil {
-				//fatalf(err.Error())
-				return nil, err
-			}
-			if in != nil {
-				switch k.Name {
-				case "int64":
-					return &gen.Map{Value: in, KeyTyp: "Int64", KeyDeclTyp: "int64"}, nil
-				case "int32":
-					return &gen.Map{Value: in, KeyTyp: "Int32", KeyDeclTyp: "int32"}, nil
-				case "int":
-					return &gen.Map{Value: in, KeyTyp: "Int", KeyDeclTyp: "int"}, nil
+			switch k.Name {
+			case "string", "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "byte":
+				value, err := fs.parseExpr(k.Name, e.Value, false, ric)
+				if err != nil || value == nil {
+					return nil, err
 				}
+				key := strings.ToUpper(k.Name[:1]) + k.Name[1:]
+				if k.Name == "byte" {
+					key = "Uint8"
+				}
+				return &gen.Map{Value: value, KeyTyp: key, KeyDeclTyp: k.Name}, nil
 			}
 		}
-
+		if fs.Cfg != nil && fs.Cfg.Strict {
+			return nil, fmt.Errorf("-strict: %s: unsupported map key type", name)
+		}
 		return nil, nil
 
 	case *ast.Ident:

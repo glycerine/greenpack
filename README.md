@@ -655,3 +655,20 @@ If the output compiles, then there's a pretty good chance things are fine. (Plus
 If you like benchmarks, see [here](http://bravenewgeek.com/so-you-wanna-go-fast/) and above in the greenpack benchmarks section; [see here for the benchmark source code](https://github.com/glycerine/go_serialization_benchmarks).
 
 As one might expect, the generated methods that deal with `[]byte` are faster for small objects, but the `io.Reader/Writer` methods are generally more memory-efficient (and, at some point, faster) for large (> 2KB) objects.
+
+### Canonical maps
+
+Regenerate codecs to get deterministic map output. The generated MarshalMsg
+and EncodeMsg writers sort string keys by raw UTF-8 bytes and integer keys by
+numeric value. Use `-no-structnames-onwire` for the streaming writer when
+matching MarshalMsg. Keys can be string, byte, int, uint or fixed-width signed
+or unsigned integers. Use explicit widths for portable schemas. Signed keys
+use AppendInt64 encoding, including signed prefixes above 127.
+
+Strict readers require strictly increasing keys and canonical encodings.
+Lenient readers accept any order and the last occurrence wins. The map
+field itself is omitted when empty. Empty values inside a map are retained.
+Unknown fields ending in `_map` use ordinary map ordering. Without a schema
+or field clue, a first key shaped like a zid field selects struct ordering.
+Run `sh testdata/maps/check.sh` to regenerate temporary codecs and check both
+writers and the shared decoder vectors.

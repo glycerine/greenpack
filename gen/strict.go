@@ -151,7 +151,7 @@ func (z *%s) %sUnmarshalMsgStrictState(st *msgp.Strict, bts []byte) (o []byte, e
 		fmt.Fprintf(&b, "\t\tcase %d:\n%s", i, indent(read, "\t\t\t"))
 	}
 	fmt.Fprintf(&b, `		default:
-			bts, err = st.Skip(bts)
+			bts, err = st.SkipField(key,bts)
 			if err != nil {
 				return
 			}
@@ -197,7 +197,7 @@ var strictBase = map[Primitive]string{
 // read returns statements that read one value of e's type into target.
 func (g *strictGen) read(e Elem, target, field string) (string, error) {
 	unsupported := func() (string, error) {
-		return "", fmt.Errorf("-strict: field %s: type %s is not supported (supported: uint8..uint64, byte, bool, string, []byte, [N]byte, time.Time, time.Duration, structs, named types of these, and slices of them)", field, e.TypeName())
+		return "", fmt.Errorf("-strict: field %s: type %s is not supported (supported: uint8..uint64, byte, bool, string, []byte, [N]byte, time.Time, time.Duration, structs, named types of these, slices, and maps with string or integer keys)", field, e.TypeName())
 	}
 	switch e := e.(type) {
 	case *BaseElem:
@@ -227,6 +227,28 @@ func (g *strictGen) read(e Elem, target, field string) (string, error) {
 			return fmt.Sprintf("bts, err = st.Exact(bts, %s[:])\n%s", target, strictErrcheck), nil
 		}
 		return unsupported()
+	case *Map:
+		g.n++
+		id := fmt.Sprintf("zm%d", g.n)
+		inner, err := g.read(e.Value, id+"v", field+"[value]")
+		if err != nil {
+			return "", err
+		}
+		return fmt.Sprintf(`{
+    var %[1]sn uint32
+    %[2]s, %[1]sn, bts, err = msgp.MakeMap[%[3]s](st,bts)
+    if err != nil {return}
+    var %[1]sk %[4]s
+    for %[1]si:=uint32(0); %[1]si<%[1]sn; %[1]si++ {
+        %[1]sk,bts,err=msgp.MapKey(st,bts,%[1]sk,%[1]si>0)
+        if err!=nil {return}
+        var %[1]sv %[5]s
+        %[6]s
+        %[2]s[%[1]sk]=%[1]sv
+    }
+    st.EndStruct()
+}
+`, id, target, e.TypeName(), e.KeyDeclTyp, e.Value.TypeName(), inner), nil
 	case *Slice:
 		g.n++
 		idx := fmt.Sprintf("zi%d", g.n)

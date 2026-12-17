@@ -350,6 +350,8 @@ func (u *unmarshalGen) gMap(m *Map, x *extra) {
 	u.p.declare(sz, u32)
 	u.assignAndCheck(sz, mapHeader)
 
+	u.p.printf("\nif uint64(%s) > uint64(len(bts)/2) {err = msgp.ErrShortBytes; return}", sz)
+
 	// allocate or clear map
 	u.p.resizeMap(sz, m)
 

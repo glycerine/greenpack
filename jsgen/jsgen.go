@@ -296,7 +296,7 @@ var base = map[gen.Primitive]string{
 // jsType is the runtime descriptor expression for e.
 func (g *js) jsType(e gen.Elem, field string) (string, error) {
 	unsupported := func() (string, error) {
-		return "", fmt.Errorf("-js: %s: type %s is not supported (supported: uint8..uint64, byte, bool, string, []byte, [N]byte, time.Time, time.Duration, structs, named types of these, and slices of them)", field, e.TypeName())
+		return "", fmt.Errorf("-js: %s: type %s is not supported (supported: uint8..uint64, byte, bool, string, []byte, [N]byte, time.Time, time.Duration, structs, named types of these, slices, and maps with string or integer keys)", field, e.TypeName())
 	}
 	switch e := e.(type) {
 	case *gen.BaseElem:
@@ -324,6 +324,12 @@ func (g *js) jsType(e gen.Elem, field string) (string, error) {
 			return "", fmt.Errorf("-js: %s: %v", field, err)
 		}
 		return fmt.Sprintf("t.bytes(%d)", n), nil
+	case *gen.Map:
+		inner, err := g.jsType(e.Value, field+"[value]")
+		if err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("t.map(%q, %s)", e.KeyDeclTyp, inner), nil
 	case *gen.Slice:
 		inner, err := g.jsType(e.Els, field+"[]")
 		if err != nil {
