@@ -3,7 +3,6 @@ package msgp
 import (
 	"bytes"
 	"cmp"
-	"maps"
 	"slices"
 	"unsafe"
 )
@@ -11,7 +10,12 @@ import (
 // SortedKeys gives generated streaming and append writers identical map order.
 // Go compares strings lexicographically by byte, including embedded NULs.
 func SortedKeys[M ~map[K]V, K cmp.Ordered, V any](m M) []K {
-	return slices.Sorted(maps.Keys(m))
+	keys := make([]K, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
 }
 
 // MakeMap accounts for the key and value before allocating the table.
