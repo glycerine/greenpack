@@ -658,8 +658,9 @@ As one might expect, the generated methods that deal with `[]byte` are faster fo
 
 ### Canonical maps
 
-Regenerate codecs to get deterministic map output. The generated MarshalMsg
-and EncodeMsg writers sort string keys by raw UTF-8 bytes and integer keys by
+Generate with `-strict` to get deterministic map output. Ordinary Go generation
+keeps the existing direct range loop and key support. With `-strict`, the
+MarshalMsg and EncodeMsg writers sort string keys by raw UTF-8 bytes and integer keys by
 numeric value. Use `-no-structnames-onwire` for the streaming writer when
 matching MarshalMsg. Keys can be string, byte, int, uint or fixed-width signed
 or unsigned integers. Use explicit widths for portable schemas. Signed keys

@@ -378,6 +378,15 @@ func (p *printer) resizeMap(size string, m *Map) {
 	p.closeblock()
 }
 
+// Only strict writers pay for collecting and sorting keys.
+func (p *printer) mapRange(m *Map) {
+	if !p.cfg.Strict {
+		p.printf("\nfor %s, %s := range %s {", m.Keyidx, m.Validx, m.Varname())
+		return
+	}
+	p.printf("\nfor _, %s := range msgp.SortedKeys(%s) {\n%s := %s[%s]", m.Keyidx, m.Varname(), m.Validx, m.Varname(), m.Keyidx)
+}
+
 // assign key to value based on varnames
 func (p *printer) mapAssign(m *Map) {
 	if !p.ok() {

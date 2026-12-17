@@ -218,7 +218,7 @@ func (e *encodeGen) gMap(m *Map, x *extra) {
 	vname := m.Varname()
 	e.writeAndCheck(mapHeader, lenAsUint32, vname)
 
-	e.p.printf("\nfor _, %s := range msgp.SortedKeys(%s) {\n%s := %s[%s]", m.Keyidx, vname, m.Validx, vname, m.Keyidx)
+	e.p.mapRange(m)
 	e.writeAndCheck(m.KeyTyp, literalFmt, m.Keyidx)
 	next(e, m.Value, nil)
 	e.p.closeblock()

@@ -73,6 +73,7 @@ func GenerateFiles(c *cfg.GreenConfig, files []string, label, importFrom string)
 	}
 	cc := *c
 	cc.Unexported = false
+	cc.JS = true
 	fs, err := parse.FilesNoLoad(&cc, files)
 	if err != nil {
 		return nil, err

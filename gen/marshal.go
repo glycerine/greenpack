@@ -194,7 +194,7 @@ func (m *marshalGen) gMap(s *Map, x *extra) {
 	m.fuseHook()
 	vname := s.Varname()
 	m.rawAppend(mapHeader, lenAsUint32, vname)
-	m.p.printf("\nfor _, %s := range msgp.SortedKeys(%s) {\n%s := %s[%s]", s.Keyidx, vname, s.Validx, vname, s.Keyidx)
+	m.p.mapRange(s)
 	m.rawAppend(s.KeyTyp, literalFmt, s.Keyidx)
 	next(m, s.Value, nil)
 	m.p.closeblock()

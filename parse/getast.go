@@ -885,7 +885,11 @@ func (fs *FileSet) parseExpr(name string, e ast.Expr, isIface bool, ric *gen.Gen
 		if k, ok := e.Key.(*ast.Ident); ok {
 			switch k.Name {
 			case "string", "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "byte":
-				value, err := fs.parseExpr(k.Name, e.Value, false, ric)
+				// Keep the legacy set of emitted fields for ordinary Go generation.
+				if (fs.Cfg == nil || (!fs.Cfg.Strict && !fs.Cfg.JS)) && k.Name != "string" && k.Name != "int" && k.Name != "int32" && k.Name != "int64" {
+					return nil, nil
+				}
+				value, err := fs.parseExpr(k.Name, e.Value, k.Name != "string" && isIface, ric)
 				if err != nil || value == nil {
 					return nil, err
 				}
@@ -896,8 +900,8 @@ func (fs *FileSet) parseExpr(name string, e ast.Expr, isIface bool, ric *gen.Gen
 				return &gen.Map{Value: value, KeyTyp: key, KeyDeclTyp: k.Name}, nil
 			}
 		}
-		if fs.Cfg != nil && fs.Cfg.Strict {
-			return nil, fmt.Errorf("-strict: %s: unsupported map key type", name)
+		if fs.Cfg != nil && (fs.Cfg.Strict || fs.Cfg.JS) {
+			return nil, fmt.Errorf("%s: unsupported map key type", name)
 		}
 		return nil, nil
 
