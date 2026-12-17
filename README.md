@@ -13,6 +13,10 @@ Swift: https://github.com/glycerine/greenpack-swift
 
 Java: https://github.com/glycerine/greenpack-java
 
+And of course, all the other 50 languages at https://msgpack.org/ also
+have support, because greenpack is just a convention on top
+of msgpack version 2 (separate string and binary formats).
+
 ### Partial generics support
 
 2025 February 26: In v0.530.0 I've added more support
