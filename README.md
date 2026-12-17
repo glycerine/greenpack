@@ -1,5 +1,17 @@
-greenpack news, February 2025
+greenpack news, December 2026
 ===============
+
+### multiple language support
+
+In addition to Go, we now support greenpack reading and writing in:
+
+Rust: https://github.com/glycerine/greenpack-rs
+
+Javascript: https://github.com/glycerine/greenpack-js
+
+Swift: https://github.com/glycerine/greenpack-swift
+
+Java: https://github.com/glycerine/greenpack-java
 
 ### Partial generics support
 
